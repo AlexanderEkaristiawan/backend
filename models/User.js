@@ -1,8 +1,81 @@
 const mongoose = require('mongoose');
 
 const UserSchema = new mongoose.Schema({
-  name: String,
-  email: String
+  // From Use Case 1 requirements
+  fullName: { 
+    type: String, 
+    required: [true, 'Full name is required'],
+    trim: true
+  },
+  email: { 
+    type: String, 
+    required: [true, 'Email is required'],
+    unique: true,
+    lowercase: true,
+    trim: true,
+    match: [/\S+@\S+\.\S+/, 'Please enter a valid email']
+  },
+  phone: { 
+    type: String, 
+    required: [true, 'Phone number is required'],
+    trim: true
+  },
+  organization: { 
+    type: String, 
+    default: '',
+    trim: true
+  },
+  
+  // Authentication fields
+  username: { 
+    type: String, 
+    unique: true,
+    sparse: true,
+    trim: true
+  },
+  password: { 
+    type: String, 
+    required: [true, 'Password is required'],
+    minlength: 6
+  },
+  
+  // System fields
+  role: { 
+    type: String, 
+    enum: ['admin', 'organizer', 'attendee'],
+    default: 'organizer' 
+  },
+  isActive: { 
+    type: Boolean, 
+    default: true 
+  },
+  lastLogin: { 
+    type: Date 
+  },
+  createdAt: { 
+    type: Date, 
+    default: Date.now 
+  },
+  updatedAt: { 
+    type: Date, 
+    default: Date.now 
+  }
 });
+
+// Auto-generate username from email if not provided
+UserSchema.pre('save', function(next) {
+  if (!this.username && this.email) {
+    this.username = this.email.split('@')[0] + Math.floor(Math.random() * 1000);
+  }
+  this.updatedAt = Date.now();
+  next();
+});
+
+// Remove password when converting to JSON
+UserSchema.methods.toJSON = function() {
+  const user = this.toObject();
+  delete user.password;
+  return user;
+};
 
 module.exports = mongoose.model('User', UserSchema);
