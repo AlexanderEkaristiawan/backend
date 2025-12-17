@@ -1,14 +1,42 @@
 const mongoose = require('mongoose');
 
+// Define the seat schema
+const SeatSchema = new mongoose.Schema({
+  number: { type: String, required: true },
+  type: { type: String, required: true },
+  occupied: { type: Boolean, default: false },
+}, { _id: false });
+
+// Define the row schema
+const RowSchema = new mongoose.Schema({
+  seats: [SeatSchema],
+}, { _id: false });
+
+// Define the section schema
+const SectionSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  seatRows: [[SeatSchema]], // Array of arrays of seats
+}, { _id: false });
+
+// Define the seat type schema for ticket setup
+const SeatTypeSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  price: { type: Number, required: true, min: 0 },
+  count: { type: Number, required: true, min: 1 },
+}, { _id: false });
+
+
 const EventSchema = new mongoose.Schema({
-  name: { 
+  title: { // Changed from name to title to match frontend model
     type: String, 
-    required: [true, 'Event name is required'],
-    trim: true
+    required: [true, 'Event title is required'],
+    trim: true,
+    text: true, // Enable text search on this field
   },
   description: { 
     type: String, 
-    trim: true
+    trim: true,
+    text: true,
   },
   date: { 
     type: Date, 
@@ -21,43 +49,47 @@ const EventSchema = new mongoose.Schema({
   location: { 
     type: String, 
     default: 'HELP University Auditorium',
-    trim: true
+    trim: true,
+    text: true,
   },
   poster: { 
     type: String, 
     default: ''
   },
   
-  // Seating sections from Fig. 1 in your document
-  seatingSections: {
-    balcony: { 
-      type: Number, 
-      default: 50,
-      min: 0
-    },
-    lowerFoyer: { 
-      type: Number, 
-      default: 100,
-      min: 0
-    },
-    vip: { 
-      type: Number, 
-      default: 20,
-      min: 0
-    }
-  },
+  // Detailed seating structure
+  sections: [SectionSchema],
+
+  // For initial setup by organizer
+  seatTypes: [SeatTypeSchema],
   
+  // Total tickets available (calculated from seatTypes)
+  totalTickets: {
+    type: Number,
+    default: 0,
+  },
+
+  // Tickets remaining
+  ticketsLeft: {
+    type: Number,
+    default: 0,
+  },
+
   // Relationships
   organizer: { 
     type: mongoose.Schema.Types.ObjectId, 
     ref: 'User', 
     required: true 
   },
+  promotions: [{
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Promotion'
+  }],
   
   // Status
   status: { 
     type: String, 
-    enum: ['draft', 'published', 'cancelled', 'completed', 'sold-out'],
+    enum: ['draft', 'upcoming', 'active', 'completed', 'cancelled', 'sold-out'],
     default: 'draft'
   },
   
@@ -81,9 +113,13 @@ const EventSchema = new mongoose.Schema({
   }
 });
 
-// Update timestamp on save
+// Update timestamp and calculate total tickets before saving
 EventSchema.pre('save', function(next) {
   this.updatedAt = Date.now();
+  if (this.isModified('seatTypes')) {
+    this.totalTickets = this.seatTypes.reduce((total, type) => total + type.count, 0);
+    this.ticketsLeft = this.totalTickets;
+  }
   next();
 });
 

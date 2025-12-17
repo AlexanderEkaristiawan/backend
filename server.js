@@ -6,6 +6,7 @@ require('dotenv').config();
 // Import routes (we'll create these next)
 const userRoutes = require('./routes/userRoutes');
 const eventRoutes = require('./routes/eventRoutes');
+const promotionRoutes = require('./routes/promotionRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -72,6 +73,11 @@ app.get('/api', (req, res) => {
         create: 'POST   /api/bookings (TODO)',
         getUserBookings: 'GET    /api/bookings/user/:userId (TODO)'
       },
+      // Promotion Routes
+      promotions: {
+        getAll: 'GET    /api/promotions',
+        getByCode: 'GET    /api/promotions/code/:code'
+      },
       // Test/Health
       test: 'GET    /api/test'
     },
@@ -103,6 +109,7 @@ app.get('/api/test', (req, res) => {
 // API Routes
 app.use('/api/users', userRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/promotions', promotionRoutes);
 
 // ====================
 // ERROR HANDLING
