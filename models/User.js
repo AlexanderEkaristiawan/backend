@@ -63,12 +63,11 @@ const UserSchema = new mongoose.Schema({
 });
 
 // Auto-generate username from email if not provided
-UserSchema.pre('save', function(next) {
+UserSchema.pre('save', function() {
   if (!this.username && this.email) {
     this.username = this.email.split('@')[0] + Math.floor(Math.random() * 1000);
   }
   this.updatedAt = Date.now();
-  next();
 });
 
 // Remove password when converting to JSON

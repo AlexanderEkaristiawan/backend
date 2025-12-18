@@ -1,90 +1,93 @@
 const mongoose = require('mongoose');
 
+/**
+ * Event schema aligned with the Angular `Event` model.
+ * This allows us to persist the same object the frontend uses
+ * (eventId, organizerId, seatTypes, sections, promotions, etc.)
+ * directly into MongoDB Atlas.
+ */
 const EventSchema = new mongoose.Schema({
-  name: { 
-    type: String, 
-    required: [true, 'Event name is required'],
-    trim: true
+  eventId: {
+    type: String,
+    required: true,
+    unique: true,
+    index: true,
   },
-  description: { 
-    type: String, 
-    trim: true
+  organizerId: {
+    type: String,
+    required: true,
   },
-  date: { 
-    type: Date, 
-    required: [true, 'Event date is required']
+  title: {
+    type: String,
+    required: [true, 'Event title is required'],
+    trim: true,
   },
-  time: { 
-    type: String, 
-    required: [true, 'Event time is required']
+  description: {
+    type: String,
+    trim: true,
   },
-  location: { 
-    type: String, 
+  date: {
+    type: Date,
+    required: [true, 'Event date is required'],
+  },
+  startTime: {
+    type: String,
+    required: [true, 'Start time is required'],
+  },
+  endTime: {
+    type: String,
+    required: [true, 'End time is required'],
+  },
+  location: {
+    type: String,
     default: 'HELP University Auditorium',
-    trim: true
+    trim: true,
   },
-  poster: { 
-    type: String, 
-    default: ''
+  ticketsLeft: {
+    type: Number,
+    required: true,
+    min: 0,
   },
-  
-  // Seating sections from Fig. 1 in your document
-  seatingSections: {
-    balcony: { 
-      type: Number, 
-      default: 50,
-      min: 0
-    },
-    lowerFoyer: { 
-      type: Number, 
-      default: 100,
-      min: 0
-    },
-    vip: { 
-      type: Number, 
-      default: 20,
-      min: 0
-    }
+  status: {
+    type: String,
+    enum: ['upcoming', 'ongoing', 'completed', 'cancelled', 'past'],
+    default: 'upcoming',
   },
-  
-  // Relationships
-  organizer: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'User', 
-    required: true 
+
+  // These are stored as plain JSON objects/arrays.
+  seatingLayout: {
+    type: mongoose.Schema.Types.Mixed,
   },
-  
-  // Status
-  status: { 
-    type: String, 
-    enum: ['draft', 'published', 'cancelled', 'completed', 'sold-out'],
-    default: 'draft'
+  sections: {
+    type: Array,
+    default: [],
   },
-  
-  // Analytics
-  totalTicketsSold: { 
-    type: Number, 
-    default: 0 
+  seatTypes: {
+    type: Array,
+    default: [],
   },
-  totalRevenue: { 
-    type: Number, 
-    default: 0 
+  promotions: {
+    type: Array,
+    default: [],
   },
-  
-  createdAt: { 
-    type: Date, 
-    default: Date.now 
+
+  posterURL: {
+    type: String,
   },
-  updatedAt: { 
-    type: Date, 
-    default: Date.now 
-  }
+
+  createdAt: {
+    type: Date,
+    default: Date.now,
+  },
+  updatedAt: {
+    type: Date,
+    default: Date.now,
+  },
 });
 
-// Update timestamp on save
-EventSchema.pre('save', function(next) {
+// Keep updatedAt fresh on each save/update
+EventSchema.pre('save', function () {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('Event', EventSchema);

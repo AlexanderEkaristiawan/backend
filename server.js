@@ -3,9 +3,11 @@ const mongoose = require('mongoose');
 const cors = require('cors');
 require('dotenv').config();
 
-// Import routes (we'll create these next)
+// Import routes
 const userRoutes = require('./routes/userRoutes');
 const eventRoutes = require('./routes/eventRoutes');
+const bookingRoutes = require('./routes/bookingRoutes');
+const waitlistRoutes = require('./routes/waitlistRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -67,10 +69,17 @@ app.get('/api', (req, res) => {
         update: 'PUT    /api/events/:id',
         delete: 'DELETE /api/events/:id'
       },
-      // Booking Routes (TODO)
+      // Booking Routes
       bookings: {
-        create: 'POST   /api/bookings (TODO)',
-        getUserBookings: 'GET    /api/bookings/user/:userId (TODO)'
+        getAll: 'GET    /api/bookings',
+        createOrUpdate: 'POST   /api/bookings',
+        delete: 'DELETE /api/bookings/:id'
+      },
+      // Waitlist Routes
+      waitlist: {
+        getAll: 'GET    /api/waitlist',
+        createOrUpdate: 'POST   /api/waitlist',
+        delete: 'DELETE /api/waitlist/:waitlistId'
       },
       // Test/Health
       test: 'GET    /api/test'
@@ -103,6 +112,8 @@ app.get('/api/test', (req, res) => {
 // API Routes
 app.use('/api/users', userRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/bookings', bookingRoutes);
+app.use('/api/waitlist', waitlistRoutes);
 
 // ====================
 // ERROR HANDLING

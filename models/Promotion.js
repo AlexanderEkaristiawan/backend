@@ -80,9 +80,8 @@ PromotionSchema.methods.isValid = function() {
 };
 
 // Update timestamp
-PromotionSchema.pre('save', function(next) {
+PromotionSchema.pre('save', function() {
   this.updatedAt = Date.now();
-  next();
 });
 
 module.exports = mongoose.model('Promotion', PromotionSchema);

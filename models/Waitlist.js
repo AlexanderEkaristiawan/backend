@@ -1,71 +1,40 @@
 const mongoose = require('mongoose');
 
+/**
+ * Waitlist schema aligned with the Angular `Waitlist` model.
+ * Stores waitlist entries 1:1 with the frontend structure.
+ */
 const WaitlistSchema = new mongoose.Schema({
-  event: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'Event', 
-    required: true 
-  },
-  user: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'User', 
-    required: true 
-  },
-  email: { 
-    type: String, 
-    required: true 
-  },
-  phone: { 
-    type: String, 
-    required: true 
-  },
-  
-  position: { 
-    type: Number, 
-    required: true 
-  },
-  ticketType: { 
-    type: String, 
-    required: true 
-  },
-  quantity: { 
-    type: Number, 
+  waitlistId: {
+    type: String,
     required: true,
-    min: 1,
-    max: 4
+    unique: true,
+    index: true,
   },
-  
-  notified: { 
-    type: Boolean, 
-    default: false 
+  eventId: {
+    type: String,
+    required: true,
   },
-  notifiedAt: { 
-    type: Date 
+  attendeeName: {
+    type: String,
+    required: true,
   },
-  expiresAt: { 
-    type: Date 
+  attendeeEmail: {
+    type: String,
+    required: true,
   },
-  
-  status: { 
-    type: String, 
-    enum: ['active', 'converted', 'expired', 'cancelled'],
-    default: 'active'
+  position: {
+    type: Number,
+    required: true,
   },
-  
-  joinedAt: { 
-    type: Date, 
-    default: Date.now 
-  }
-});
-
-// Set expiry (24 hours from joining)
-WaitlistSchema.pre('save', function(next) {
-  if (!this.expiresAt) {
-    const expires = new Date();
-    expires.setHours(expires.getHours() + 24);
-    this.expiresAt = expires;
-  }
-  next();
+  notified: {
+    type: Boolean,
+    default: false,
+  },
+  joinedAt: {
+    type: Date,
+    default: Date.now,
+  },
 });
 
 module.exports = mongoose.model('Waitlist', WaitlistSchema);
