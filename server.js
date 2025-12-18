@@ -8,6 +8,7 @@ const userRoutes = require('./routes/userRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const waitlistRoutes = require('./routes/waitlistRoutes');
+const promotionRoutes = require('./routes/promotionRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -81,6 +82,13 @@ app.get('/api', (req, res) => {
         createOrUpdate: 'POST   /api/waitlist',
         delete: 'DELETE /api/waitlist/:waitlistId'
       },
+      // Promotion Routes
+      promotions: {
+        getAll: 'GET    /api/promotions',
+        create: 'POST   /api/promotions',
+        update: 'PUT    /api/promotions/:id',
+        delete: 'DELETE /api/promotions/:id'
+      },
       // Test/Health
       test: 'GET    /api/test'
     },
@@ -114,6 +122,7 @@ app.use('/api/users', userRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/waitlist', waitlistRoutes);
+app.use('/api/promotions', promotionRoutes);
 
 // ====================
 // ERROR HANDLING
