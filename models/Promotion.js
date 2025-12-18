@@ -19,12 +19,11 @@ const PromotionSchema = new mongoose.Schema({
     enum: ['percentage', 'fixed'],
     default: 'percentage'
   },
-  event: { 
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: 'Event', 
-    required: true 
-  },
-  
+    event: {
+      type: String,
+      ref: 'Event',
+      required: true
+    },  
   // Validity
   validFrom: { 
     type: Date, 
