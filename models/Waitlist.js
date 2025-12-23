@@ -35,6 +35,28 @@ const WaitlistSchema = new mongoose.Schema({
     type: Date,
     default: Date.now,
   },
+  // Token assigned when notifying the user that seats are available
+  token: {
+    type: String,
+    default: null,
+    index: true,
+  },
+  // Expiration date for the token (24 hours by default when created)
+  tokenExpires: {
+    type: Date,
+    default: null,
+  },
+  // Number of seats offered to this waitlist entry when notified
+  seatsOffered: {
+    type: Number,
+    default: 0,
+  },
+  // Whether this waitlist entry is still active (not yet converted to booking or removed)
+  active: {
+    type: Boolean,
+    default: true,
+    index: true,
+  },
 });
 
 module.exports = mongoose.model('Waitlist', WaitlistSchema);

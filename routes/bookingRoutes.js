@@ -1,6 +1,8 @@
 const express = require('express');
 const router = express.Router();
 const Booking = require('../models/Booking');
+const Event = require('../models/Event');
+const { notifyNextForEvent } = require('../utils/waitlistNotifier');
 
 // GET all bookings (for reports, organizer dashboards, etc.)
 router.get('/', async (req, res) => {
@@ -36,11 +38,40 @@ router.post('/', async (req, res) => {
         { $set: payload },
         { new: true }
       );
+
+      // If booking was just cancelled, notify waitlist and update event
+      if (existing.status !== 'cancelled' && updated.status === 'cancelled') {
+        const seatsFreed = existing.seats.length;
+        if (seatsFreed > 0) {
+          console.log(`Booking ${updated.id} cancelled, freeing ${seatsFreed} seat(s). Notifying waitlist for event ${updated.eventId}.`);
+          
+          const event = await Event.findOne({ eventId: updated.eventId });
+          if (event) {
+              event.ticketsLeft += seatsFreed;
+              await event.save();
+          }
+
+          // Fire-and-forget
+          notifyNextForEvent(updated.eventId, seatsFreed)
+            .catch(err => console.error('Error notifying waitlist after cancellation:', err));
+        }
+      }
       return res.json(updated);
     }
 
     const booking = new Booking(payload);
     await booking.save();
+
+    // After saving the booking, update the event's ticketsLeft
+    if (booking.status !== 'cancelled') {
+        const event = await Event.findOne({ eventId: booking.eventId });
+        if (event) {
+            const bookedSeatsCount = booking.seats.length;
+            event.ticketsLeft = Math.max(0, event.ticketsLeft - bookedSeatsCount);
+            await event.save();
+        }
+    }
+
     return res.status(201).json(booking);
   } catch (err) {
     console.error('Error saving booking:', err);
@@ -63,5 +94,3 @@ router.delete('/:id', async (req, res) => {
 });
 
 module.exports = router;
-
-
