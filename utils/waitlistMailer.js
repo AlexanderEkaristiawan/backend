@@ -1,73 +1,60 @@
-const https = require('https');
-const config = require('../config/emailConfig');
+const emailConfig = require('../config/emailConfig');
 
 /**
- * Send notification email to a waitlist user via the EmailJS REST API.
- * Uses server-side `accessToken` (privateKey) when available.
- * Template variables must match the HTML template provided by the user.
+ * Send notification email to a waitlist user via SMTP using `emailConfig.sendMail`.
+ * Builds a simple HTML and plaintext email containing the token link.
+ *
+ * @param {Object} entry - Waitlist entry (expects attendeeName, attendeeEmail, seatsOffered)
+ * @param {Object} eventData - Event details (title, date, startTime, location)
+ * @param {string} tokenLink - URL the user can click to claim seats
  */
 async function sendNotificationEmail(entry, eventData = {}, tokenLink) {
-  if (!config.serviceId || !config.templateId) {
-    console.warn('EmailJS service not configured. Fill backend/config/emailConfig.js with your EmailJS credentials.');
-    console.log('Skipping sending email. Debug info:', { to: entry.attendeeEmail, tokenLink });
+  if (!emailConfig || typeof emailConfig.sendMail !== 'function') {
+    console.warn('SMTP mailer not configured (emailConfig.sendMail missing). Skipping email.');
+    console.log('Debug:', { to: entry.attendeeEmail, tokenLink });
     return;
   }
 
-  const templateParams = {
-    customerName: entry.attendeeName,
-    customerEmail: entry.attendeeEmail,
-    to_email: entry.attendeeEmail,
-    eventName: eventData.title || eventData.eventId || 'Event',
-    eventDate: eventData.date ? new Date(eventData.date).toLocaleDateString() : '',
-    eventTime: eventData.startTime || '',
-    venueName: eventData.location || '',
-    seatsAvailable: entry.seatsOffered || 1,
-    bookingLink: tokenLink,
-  };
+  const eventName = eventData.title || eventData.eventId || 'Event';
+  const eventDate = eventData.date ? new Date(eventData.date).toLocaleDateString() : '';
+  const eventTime = eventData.startTime || '';
+  const venue = eventData.location || '';
+  const subject = `Seat opening: ${eventName}`;
+  const html = `
+    <p>Hi ${entry.attendeeName || 'there'},</p>
+    <p>Good news — a seat opening is available for <strong>${eventName}</strong>.</p>
+    <p>
+      <strong>When:</strong> ${eventDate} ${eventTime}<br/>
+      <strong>Where:</strong> ${venue}
+    </p>
+    <p>
+      Click the button below to go directly to the seat selection page for this event. You will be redirected automatically and do not need to log in — the link includes a temporary token that expires in 24 hours.
+    </p>
+    <p><a href="${tokenLink}">Select your seats</a></p>
+    <p>If the link doesn't work, copy and paste this URL into your browser:</p>
+    <p><small>${tokenLink}</small></p>
+    <p>Thanks,<br/>The Events Team</p>
+  `;
 
-  const payload = {
-    service_id: config.serviceId,
-    template_id: config.templateId,
-    template_params: templateParams,
-  };
+  const text = `Hi ${entry.attendeeName || 'there'},\n\n` +
+    `Good news — a seat opening is available for ${eventName}.\n\n` +
+    `When: ${eventDate} ${eventTime}\nWhere: ${venue}\n\n` +
+    `Open this link to go to seat selection (no login required): ${tokenLink}\n\n` +
+    `This link expires in 24 hours.\n\nThanks,\nThe Events Team`;
 
-  // Include public key if present (not required when using privateKey/accessToken)
-  if (config.publicKey) payload.user_id = config.publicKey;
-  if (config.privateKey) payload.accessToken = config.privateKey;
-
-  const data = JSON.stringify(payload);
-  const options = {
-    hostname: 'api.emailjs.com',
-    path: '/api/v1.0/email/send',
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Content-Length': Buffer.byteLength(data),
-    },
-  };
-
-  return new Promise((resolve, reject) => {
-    const req = https.request(options, (res) => {
-      let responseBody = '';
-      res.on('data', (chunk) => (responseBody += chunk));
-      res.on('end', () => {
-        if (res.statusCode >= 200 && res.statusCode < 300) {
-          console.log(`EmailJS notification sent successfully to ${entry.attendeeEmail}.`);
-          return resolve(responseBody);
-        }
-        console.error(`Failed to send EmailJS notification. Status: ${res.statusCode}. Body: ${responseBody}`);
-        return reject(new Error(`EmailJS API Error: ${responseBody}`));
-      });
+  try {
+    const res = await emailConfig.sendMail({
+      to: entry.attendeeEmail,
+      subject,
+      text,
+      html,
     });
-
-    req.on('error', (e) => {
-      console.error('Error sending request to EmailJS (REST):', e);
-      reject(e);
-    });
-
-    req.write(data);
-    req.end();
-  });
+    console.log(`SMTP notification sent to ${entry.attendeeEmail}.`, res);
+    return res;
+  } catch (err) {
+    console.error(`Failed to send SMTP notification to ${entry.attendeeEmail}:`, err && err.message ? err.message : err);
+    throw err;
+  }
 }
 
 module.exports = {
