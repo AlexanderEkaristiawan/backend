@@ -1,6 +1,34 @@
 const express = require('express');
 const router = express.Router();
 const Event = require('../models/Event');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
+// Ensure upload directory exists
+const uploadDir = path.join(__dirname, '..', 'public', 'uploads');
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname) || '';
+    const name = `${Date.now()}-${Math.random().toString(36).slice(2,8)}${ext}`;
+    cb(null, name);
+  }
+});
+const upload = multer({ storage });
+
+// Helper middleware: only apply multer when request is multipart/form-data
+function conditionalUpload(req, res, next) {
+  const ct = req.headers['content-type'] || '';
+  if (ct.includes('multipart/form-data')) {
+    return upload.single('poster')(req, res, next);
+  }
+  return next();
+}
 
 // GET all events (for home, browse-events, organizer dashboard, etc.)
 router.get('/', async (req, res) => {
@@ -28,9 +56,25 @@ router.get('/:eventId', async (req, res) => {
 });
 
 // POST create new event (Use Case 2 - Organizer Create Event)
-router.post('/', async (req, res) => {
+// Supports either JSON body or multipart/form-data with a `poster` file field.
+router.post('/', conditionalUpload, async (req, res) => {
   try {
-    const payload = req.body || {};
+    // If multipart, frontend will send `event` as a JSON string field
+    let payload = {};
+    if (req.body && req.body.event) {
+      try {
+        payload = JSON.parse(req.body.event);
+      } catch (e) {
+        payload = req.body;
+      }
+    } else {
+      payload = req.body || {};
+    }
+
+    // Attach poster URL if a file was uploaded
+    if (req.file && req.file.filename) {
+      payload.posterURL = `/uploads/${req.file.filename}`;
+    }
 
     if (!payload.eventId) {
       payload.eventId = `e${Date.now()}`;
