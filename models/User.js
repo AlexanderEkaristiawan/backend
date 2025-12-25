@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
   // From Use Case 1 requirements
@@ -63,10 +64,20 @@ const UserSchema = new mongoose.Schema({
 });
 
 // Auto-generate username from email if not provided
-UserSchema.pre('save', function() {
+UserSchema.pre('save', async function() {
+  // Auto-generate username when saving
   if (!this.username && this.email) {
     this.username = this.email.split('@')[0] + Math.floor(Math.random() * 1000);
   }
+
+  // Hash password if it's new or modified and not already a bcrypt hash
+  if (this.isModified('password')) {
+    if (!this.password || !this.password.startsWith('$2')) {
+      const salt = await bcrypt.genSalt(10);
+      this.password = await bcrypt.hash(this.password, salt);
+    }
+  }
+
   this.updatedAt = Date.now();
 });
 

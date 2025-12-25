@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
+const bcrypt = require('bcryptjs');
 
 // Helper to map Mongo user -> frontend-friendly shape
 function mapUserToClient(userDoc) {
@@ -104,10 +105,9 @@ router.post('/login', async (req, res) => {
 
 
 
-    if (user.password !== password) {
-
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
       return res.status(401).json({ message: 'Invalid credentials' });
-
     }
 
 
