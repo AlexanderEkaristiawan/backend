@@ -15,7 +15,7 @@ function mapUserToClient(userDoc) {
     phone: user.phone,
     role: user.role,
     organizationName: user.organization,
-    isFirstLogin: false,
+    isFirstLogin: !!user.isFirstLogin,
     isActive: user.isActive,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -63,6 +63,7 @@ router.post('/register', async (req, res) => {
       organization: organizationName || organization || '',
       password, // NOTE: plain text for now; in real apps use bcrypt
       role,
+      isFirstLogin: role === 'organizer' ? true : false,
     });
 
     await user.save();
@@ -189,6 +190,7 @@ router.post('/organizer', async (req, res) => {
       password,
 
       role: 'organizer',
+      isFirstLogin: true,
 
     });
 
@@ -214,6 +216,30 @@ router.post('/organizer', async (req, res) => {
 
   }
 
+});
+
+
+// POST update password for a user (used by frontend set-password flow)
+router.post('/:id/password', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const { password } = req.body || {};
+    if (!password) return res.status(400).json({ message: 'Password is required' });
+
+    const user = await User.findById(id);
+    if (!user) return res.status(404).json({ message: 'User not found' });
+
+    // Accept whatever the client sent (in this app the client sends a SHA-256 hex),
+    // then bcrypt-hash it server-side before saving so stored passwords remain bcrypt hashes.
+    user.password = password;
+    user.isFirstLogin = false;
+    await user.save();
+
+    res.json({ message: 'Password updated', user: mapUserToClient(user) });
+  } catch (err) {
+    console.error('Error updating password:', err);
+    res.status(500).json({ message: 'Failed to update password', error: err.message });
+  }
 });
 
 

@@ -50,6 +50,10 @@ const UserSchema = new mongoose.Schema({
     type: Boolean, 
     default: true 
   },
+  isFirstLogin: {
+    type: Boolean,
+    default: false
+  },
   lastLogin: { 
     type: Date 
   },
