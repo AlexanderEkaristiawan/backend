@@ -39,6 +39,10 @@ const BookingSchema = new mongoose.Schema({
     enum: ['pending', 'paid', 'cancelled'],
     default: 'pending',
   },
+  checkedIn: {
+    type: Boolean,
+    default: false,
+  },
 
   createdAt: {
     type: String,

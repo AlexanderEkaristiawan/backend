@@ -93,4 +93,28 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
+// POST validate / check-in a booking by id (used by QR scanner)
+router.post('/:id/validate', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const booking = await Booking.findOne({ id });
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+
+    // Only allow validation for paid bookings
+    if (booking.status !== 'paid') {
+      return res.status(400).json({ message: 'Booking not paid' });
+    }
+
+    // Mark as checked in
+    booking.checkedIn = true;
+    booking.updatedAt = new Date().toISOString();
+    await booking.save();
+
+    return res.json(booking);
+  } catch (err) {
+    console.error('Error validating booking:', err);
+    res.status(500).json({ message: 'Failed to validate booking', error: err.message });
+  }
+});
+
 module.exports = router;
