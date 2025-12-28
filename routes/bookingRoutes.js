@@ -15,6 +15,19 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET booking by id
+router.get('/:id', async (req, res) => {
+  try {
+    const id = req.params.id;
+    const booking = await Booking.findOne({ id });
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+    res.json(booking);
+  } catch (err) {
+    console.error('Error fetching booking by id:', err);
+    res.status(500).json({ message: 'Failed to fetch booking', error: err.message });
+  }
+});
+
 // POST create or update a booking (upsert by booking.id)
 router.post('/', async (req, res) => {
   try {
@@ -103,6 +116,11 @@ router.post('/:id/validate', async (req, res) => {
     // Only allow validation for paid bookings
     if (booking.status !== 'paid') {
       return res.status(400).json({ message: 'Booking not paid' });
+    }
+
+    // Prevent double-check: if already checked in, return error
+    if (booking.checkedIn) {
+      return res.status(400).json({ message: 'Booking already checked in' });
     }
 
     // Mark as checked in
