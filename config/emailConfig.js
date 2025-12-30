@@ -10,12 +10,10 @@ const DEFAULTS = {
   selectSeatBaseUrl: env.SELECT_SEAT_BASE_URL || 'http://localhost:4200/select-seats',
 };
 
-let serverInstance = null; // library-specific server/transporter
-let senderName = null; // 'emailjs' or 'nodemailer'
+let serverInstance = null; 
+let senderName = null; 
 
-/**
- * Attempt to initialize emailjs server (email.server.connect)
- */
+/*Attempt to initialize emailjs server (email.server.connect)*/
 try {
   const emailjs = require('emailjs');
   if (emailjs && emailjs.server && typeof emailjs.server.connect === 'function') {
@@ -28,22 +26,19 @@ try {
       tls: { rejectUnauthorized: false },
     });
     senderName = 'emailjs';
-    // Note: emailjs sends using serverInstance.send(message, cb)
   }
 } catch (e) {
-  // silently ignore - will attempt nodemailer next
+  
 }
 
-/**
- * Attempt to initialize nodemailer transporter if emailjs not available.
- */
+/*Attempt to initialize nodemailer transporter if emailjs not available.*/
 if (!serverInstance) {
   try {
     const nodemailer = require('nodemailer');
     const transporter = nodemailer.createTransport({
       host: DEFAULTS.host,
       port: DEFAULTS.port,
-      secure: DEFAULTS.port === 465, // true for 465, false for other ports
+      secure: DEFAULTS.port === 465, 
       auth: {
         user: DEFAULTS.user,
         pass: DEFAULTS.password,
@@ -51,11 +46,11 @@ if (!serverInstance) {
       tls: { rejectUnauthorized: false },
     });
 
-    // Verify transporter (optional) - don't block startup on failures
+    // Verify transporter 
     transporter.verify().then(() => {
       // successful verification
     }).catch(() => {
-      // verification failed but we'll still allow send attempts which will fail with clear errors
+      // verification failed
     });
 
     serverInstance = transporter;
@@ -65,28 +60,7 @@ if (!serverInstance) {
   }
 }
 
-/**
- * @typedef {Object} Attachment
- * @property {string} [name] - Filename
- * @property {string} [path] - Path to file
- * @property {string} [data] - Content data
- * @property {string} [type] - MIME type
- * @property {boolean} [alternative] - If true, this is an alternative representation
- * @property {Object<string, string>} [headers] - Custom headers
- */
 
-/**
- * @typedef {Object} MailOptions
- * @property {string} to - Recipient email address
- * @property {string} [from] - Sender email address
- * @property {string} [subject] - Email subject
- * @property {string} [text] - Plain text body
- * @property {string} [html] - HTML body
- * @property {Array<Attachment>} [attachment] - Attachments
- *
- * Generic sendMail wrapper used by the app.
- * @param {MailOptions} [opts]
- */
 async function sendMail(opts = {}) {
   const from = opts.from || DEFAULTS.from || DEFAULTS.user || 'no-reply@example.com';
   if (!serverInstance) {
@@ -125,7 +99,7 @@ async function sendMail(opts = {}) {
     return serverInstance.sendMail(mailOptions);
   }
 
-  // Fallback (shouldn't be reached)
+
   throw new Error('No supported mail sender available');
 }
 
@@ -133,7 +107,7 @@ module.exports = {
   server: serverInstance,
   sendMail,
   selectSeatBaseUrl: DEFAULTS.selectSeatBaseUrl,
-  _sender: senderName, // exported for debugging (internal)
+  _sender: senderName, 
 };
 
 

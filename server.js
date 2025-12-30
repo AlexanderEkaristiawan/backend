@@ -12,37 +12,35 @@ const promotionRoutes = require('./routes/promotionRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-
 const path = require('path');
 
-// ====================
 // MIDDLEWARE
 // ====================
 app.use(cors());
-app.use(express.json()); // Parse JSON bodies
+app.use(express.json()); 
 
-// ====================
+
 // DATABASE CONNECTION
 // ====================
 mongoose.connect(process.env.MONGO_URI, {
-  dbName: 'ems', // Database name
-  // Remove deprecated options for Mongoose 7+
+  dbName: 'ems', 
+ 
 })
 .then(() => {
   console.log('✅ MongoDB Atlas Connected to "ems" database!');
-  console.log(`📊 Connection Status: ${mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected'}`);
+  console.log(`Connection Status: ${mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected'}`);
 })
 .catch(err => {
-  console.log('❌ MongoDB Connection Error:', err.message);
+  console.log(' MongoDB Connection Error:', err.message);
   
   // Try fallback to local MongoDB if Atlas fails
-  console.log('🔄 Attempting fallback to local MongoDB...');
+  console.log('Attempting fallback to local MongoDB...');
   mongoose.connect('mongodb://localhost:27017/ems')
     .then(() => console.log('✅ Connected to local MongoDB'))
-    .catch(err2 => console.log('❌ Local MongoDB also failed:', err2.message));
+    .catch(err2 => console.log('Local MongoDB also failed:', err2.message));
 });
 
-// ====================
+
 // ROUTES
 // ====================
 
@@ -54,9 +52,9 @@ app.get('/', (req, res) => {
 // API Information
 app.get('/api', (req, res) => {
   res.json({
-    message: '🏛️ Event Management System (EMS) API',
+    message: 'Event Management System (EMS) API',
     version: '1.0.0',
-    database: mongoose.connection.readyState === 1 ? 'Connected ✅' : 'Disconnected ❌',
+    database: mongoose.connection.readyState === 1 ? 'Connected ✅' : 'Disconnected ',
     endpoints: {
       // User Routes
       users: {
@@ -112,7 +110,7 @@ app.get('/api', (req, res) => {
 // Test route
 app.get('/api/test', (req, res) => {
   res.json({ 
-    message: '🚀 EMS Backend is working!',
+    message: ' EMS Backend is working!',
     timestamp: new Date().toISOString(),
     database: mongoose.connection.readyState === 1 ? 'Connected' : 'Disconnected',
     status: 'OK'
@@ -130,14 +128,14 @@ app.use('/api/promotions', promotionRoutes);
 const uploadsDir = path.join(__dirname, 'public', 'uploads');
 app.use('/uploads', express.static(uploadsDir));
 
-// ====================
+
 // ERROR HANDLING
 // ====================
 
 // 404 Handler
 app.use((req, res) => {
   res.status(404).json({
-    error: '❌ Endpoint not found',
+    error: ' Endpoint not found',
     requestedUrl: req.originalUrl,
     availableEndpoints: '/api'
   });
@@ -145,36 +143,36 @@ app.use((req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
-  console.error('🔥 Server Error:', err.stack);
+  console.error(' Server Error:', err.stack);
   res.status(500).json({
     error: 'Internal Server Error',
     message: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong'
   });
 });
 
-// ====================
+
 // START SERVER
 // ====================
 app.listen(PORT, () => {
   console.log(`\n=========================================`);
-  console.log(`🚀 EMS Server Started Successfully!`);
+  console.log(` EMS Server Started Successfully!`);
   console.log(`=========================================`);
-  console.log(`📍 Local: http://localhost:${PORT}`);
-  console.log(`📍 API:   http://localhost:${PORT}/api`);
-  console.log(`📍 Test:  http://localhost:${PORT}/api/test`);
+  console.log(` Local: http://localhost:${PORT}`);
+  console.log(` API:   http://localhost:${PORT}/api`);
+  console.log(` Test:  http://localhost:${PORT}/api/test`);
   console.log(`=========================================`);
-  console.log(`📅 ${new Date().toLocaleString()}`);
+  console.log(` ${new Date().toLocaleString()}`);
   console.log(`=========================================\n`);
   
   // Show connection status
   setTimeout(() => {
     const dbStatus = mongoose.connection.readyState;
     const statusMessages = {
-      0: '❌ Disconnected',
+      0: ' Disconnected',
       1: '✅ Connected',
-      2: '🔄 Connecting',
-      3: '⚠️  Disconnecting'
+      2: ' Connecting',
+      3: '  Disconnecting'
     };
-    console.log(`📊 Database Status: ${statusMessages[dbStatus] || 'Unknown'}`);
+    console.log(` Database Status: ${statusMessages[dbStatus] || 'Unknown'}`);
   }, 1000);
 });
