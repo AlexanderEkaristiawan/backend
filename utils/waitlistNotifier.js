@@ -9,16 +9,7 @@ function generateToken() {
   return crypto.randomBytes(20).toString('hex');
 }
 
-/**
- * Notify next N people for an event
- * - Finds available candidates on the waitlist.
- * - Assigns them a temporary token for claiming a spot.
- * - Sends an email notification with a link containing the token.
- *
- * @param {string} eventId - The ID of the event to notify for.
- * @param {number} seatsCount - The number of seats available.
- * @returns {Array} - A list of users that were notified.
- */
+
 async function notifyNextForEvent(eventId, seatsCount = 1) {
   const now = new Date();
   // Find earliest active waitlist entries that don't currently hold a valid token

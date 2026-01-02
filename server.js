@@ -9,6 +9,7 @@ const eventRoutes = require('./routes/eventRoutes');
 const bookingRoutes = require('./routes/bookingRoutes');
 const waitlistRoutes = require('./routes/waitlistRoutes');
 const promotionRoutes = require('./routes/promotionRoutes');
+const emailRoutes = require('./routes/emailRoutes');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -123,6 +124,7 @@ app.use('/api/events', eventRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/waitlist', waitlistRoutes);
 app.use('/api/promotions', promotionRoutes);
+app.use('/api/email', emailRoutes);
 
 // Serve uploaded poster images as static assets from /uploads
 const uploadsDir = path.join(__dirname, 'public', 'uploads');

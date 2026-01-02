@@ -1,13 +1,6 @@
 const emailConfig = require('../config/emailConfig');
 
-/**
- * Send notification email to a waitlist user via SMTP using `emailConfig.sendMail`.
- * Builds a simple HTML and plaintext email containing the token link.
- *
- * @param {Object} entry - Waitlist entry (expects attendeeName, attendeeEmail, seatsOffered)
- * @param {Object} eventData - Event details (title, date, startTime, location)
- * @param {string} tokenLink - URL the user can click to claim seats
- */
+
 async function sendNotificationEmail(entry, eventData = {}, tokenLink) {
   if (!emailConfig || typeof emailConfig.sendMail !== 'function') {
     console.warn('SMTP mailer not configured (emailConfig.sendMail missing). Skipping email.');
