@@ -84,6 +84,11 @@ router.post('/', conditionalUpload, async (req, res) => {
       payload.posterURL = `/uploads/${req.file.filename}`;
     }
 
+    // If no poster provided, default to the shared card poster asset
+    if (!payload.posterURL) {
+      payload.posterURL = '/assets/card-poster.png';
+    }
+
     if (!payload.eventId) {
       payload.eventId = `e${Date.now()}`;
     }
