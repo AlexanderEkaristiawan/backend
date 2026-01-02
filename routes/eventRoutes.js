@@ -33,6 +33,10 @@ function conditionalUpload(req, res, next) {
 // GET all events (for home, browse-events, organizer dashboard, etc.)
 router.get('/', async (req, res) => {
   try {
+    // Refresh statuses before returning events so clients see up-to-date status
+    if (typeof Event.refreshStatuses === 'function') {
+      await Event.refreshStatuses();
+    }
     const events = await Event.find().sort({ date: 1 });
     res.json(events);
   } catch (err) {
@@ -44,6 +48,10 @@ router.get('/', async (req, res) => {
 // GET single event by eventId
 router.get('/:eventId', async (req, res) => {
   try {
+    // Ensure status is refreshed for this event as well
+    if (typeof Event.refreshStatuses === 'function') {
+      await Event.refreshStatuses();
+    }
     const event = await Event.findOne({ eventId: req.params.eventId });
     if (!event) {
       return res.status(404).json({ message: 'Event not found' });

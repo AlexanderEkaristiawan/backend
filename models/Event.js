@@ -90,4 +90,54 @@ EventSchema.pre('save', function () {
   this.updatedAt = Date.now();
 });
 
+// Helper: combine event.date (Date) and a time string (HH:mm or H:mm) into a Date
+function combineDateAndTime(dateVal, timeStr) {
+  if (!dateVal || !timeStr) return null;
+  const date = new Date(dateVal);
+  // Expect formats like "14:30" or "2:30 PM" (basic support)
+  const t = timeStr.trim();
+  // Try 24h HH:MM first
+  const m24 = t.match(/^(\d{1,2}):(\d{2})$/);
+  if (m24) {
+    const hh = parseInt(m24[1], 10);
+    const mm = parseInt(m24[2], 10);
+    date.setHours(hh, mm, 0, 0);
+    return date;
+  }
+  // Try parsing with Date for other formats (e.g., "2:30 PM") by appending to ISO date
+  const isoDate = date.toISOString().split('T')[0];
+  const parsed = new Date(`${isoDate} ${t}`);
+  if (!isNaN(parsed.getTime())) return parsed;
+  return null;
+}
+
+/**
+ * Refresh statuses for events where the start time has already passed.
+ * - Will set status to 'completed' when now > event.date + startTime
+ * - Skips events already 'completed', 'cancelled', or 'past'
+ */
+EventSchema.statics.refreshStatuses = async function () {
+  try {
+    const now = new Date();
+    const candidates = await this.find({ status: { $nin: ['completed', 'cancelled', 'past'] } });
+    const ops = [];
+    for (const ev of candidates) {
+      const start = combineDateAndTime(ev.date, ev.startTime);
+      if (start && now > start) {
+        ops.push({
+          updateOne: {
+            filter: { _id: ev._id },
+            update: { $set: { status: 'completed', updatedAt: Date.now() } }
+          }
+        });
+      }
+    }
+    if (ops.length) {
+      await this.bulkWrite(ops);
+    }
+  } catch (err) {
+    console.error('Error refreshing event statuses:', err);
+  }
+};
+
 module.exports = mongoose.model('Event', EventSchema);
