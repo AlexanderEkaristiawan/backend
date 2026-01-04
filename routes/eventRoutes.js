@@ -113,6 +113,7 @@ router.put('/:eventId', async (req, res) => {
   try {
     const updates = req.body || {};
     updates.updatedAt = new Date();
+    delete updates.ticketsLeft;
 
     const event = await Event.findOneAndUpdate(
       { eventId: req.params.eventId },
