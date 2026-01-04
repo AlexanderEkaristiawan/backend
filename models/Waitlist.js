@@ -42,10 +42,7 @@ const WaitlistSchema = new mongoose.Schema({
     index: true,
   },
   // Expiration date for the token (24 hours by default when created)
-  tokenExpires: {
-    type: Date,
-    default: null,
-  },
+  // (removed) tokenExpires: tokens are now persistent until claimed or skipped
   // Number of seats offered to this waitlist entry when notified
   seatsOffered: {
     type: Number,

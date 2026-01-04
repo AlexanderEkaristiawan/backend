@@ -64,8 +64,7 @@ router.get('/validate-token', async (req, res) => {
   try {
     const token = req.query.token;
     if (!token) return res.status(400).json({ valid: false, message: 'token required' });
-    const now = new Date();
-    const entry = await Waitlist.findOne({ token, tokenExpires: { $gt: now }, active: true });
+    const entry = await Waitlist.findOne({ token, active: true });
     if (!entry) return res.json({ valid: false });
     return res.json({
       valid: true,
@@ -86,23 +85,21 @@ router.post('/claim', async (req, res) => {
   try {
     const { token } = req.body || {};
     if (!token) return res.status(400).json({ message: 'token required' });
-    const now = new Date();
-    const entry = await Waitlist.findOne({ token, tokenExpires: { $gt: now }, active: true });
-    if (!entry) return res.status(400).json({ message: 'Invalid or expired token' });
+    const entry = await Waitlist.findOne({ token, active: true });
+    if (!entry) return res.status(400).json({ message: 'Invalid token' });
 
     // Mark as no longer active (they will proceed to booking)
     entry.active = false;
     entry.token = null;
-    entry.tokenExpires = null;
     entry.notified = false;
     await entry.save();
 
     // If you want to notify next person(s) for remaining seats, call notifyNextForEvent here
     // e.g. notifyNextForEvent(entry.eventId, leftoverSeats)
-    await notifyNextForEvent(entry.eventId, 1);
+    const nextNotified = await notifyNextForEvent(entry.eventId, 1);
 
     // Return event info so frontend can redirect to select-seats with token
-    return res.json({ success: true, eventId: entry.eventId, seatsOffered: entry.seatsOffered });
+    return res.json({ success: true, eventId: entry.eventId, seatsOffered: entry.seatsOffered, nextNotified });
   } catch (err) {
     console.error('Error claiming waitlist token:', err);
     res.status(500).json({ message: 'Failed to claim token', error: err.message });
@@ -115,22 +112,20 @@ router.post('/skip', async (req, res) => {
   try {
     const { token } = req.body || {};
     if (!token) return res.status(400).json({ message: 'token required' });
-    const now = new Date();
-    const entry = await Waitlist.findOne({ token, tokenExpires: { $gt: now }, active: true });
+    const entry = await Waitlist.findOne({ token, active: true });
     if (!entry) return res.status(400).json({ message: 'Invalid or expired token' });
 
     // User skips the invitation; clear their offer details but keep them active in the queue.
     entry.token = null;
-    entry.tokenExpires = null;
     entry.notified = false; // Mark as not currently notified
     entry.seatsOffered = 0;
     await entry.save();
 
     // Call notifyNextForEvent to re-evaluate and potentially re-notify this same user (still at #1)
     // if seats are available and their offer was just cleared.
-    await notifyNextForEvent(entry.eventId, 1);
+    const nextNotified = await notifyNextForEvent(entry.eventId, 1);
 
-    return res.json({ success: true, nextNotified: notified });
+    return res.json({ success: true, nextNotified });
   } catch (err) {
     console.error('Error skipping waitlist token:', err);
     res.status(500).json({ message: 'Failed to skip token', error: err.message });

@@ -75,6 +75,12 @@ const EventSchema = new mongoose.Schema({
     type: String,
   },
 
+  // Lock used to prevent concurrent waitlist notifications for the same event
+  waitlistLock: {
+    type: Date,
+    default: null,
+  },
+
   createdAt: {
     type: Date,
     default: Date.now,

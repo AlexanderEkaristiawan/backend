@@ -11,50 +11,83 @@ function generateToken() {
 
 
 async function notifyNextForEvent(eventId, availableSeats) {
-  if (availableSeats <= 0) {
+  if (availableSeats === 0) {
     return null; // No seats, no one to notify
   }
 
   const now = new Date();
 
-  // Find the single highest priority person on the waitlist who is active.
-  const nextAttendee = await Waitlist.findOne({
+  // Try to acquire a short-lived lock on the event to prevent multiple
+  // concurrent notifier invocations from sending multiple emails.
+  // Lock expires after `lockTtlMs` to avoid deadlocks.
+  const lockTtlMs = 5000; // 5 seconds
+  const lockQuery = {
+    eventId,
+    $or: [
+      { waitlistLock: null },
+      { waitlistLock: { $lt: new Date(now.getTime() - lockTtlMs) } },
+    ],
+  };
+  const lockUpdate = { $set: { waitlistLock: now } };
+
+  const lockedEvent = await Event.findOneAndUpdate(lockQuery, lockUpdate, { new: true });
+  if (!lockedEvent) {
+    console.log(`Another waitlist notifier is running for event ${eventId}. Skipping duplicate notification.`);
+    return null;
+  }
+
+  // Ensure we release the lock at the end (success or failure)
+  let lockHeld = true;
+
+  // Atomically find-and-update the single highest priority person on the waitlist
+  // who is active and does not currently have an active offer. This prevents
+  // concurrent invocations from selecting multiple different attendees.
+  const token = generateToken();
+
+  const query = {
     eventId,
     active: true,
-  })
-    .sort({ position: 1 })
-    .limit(1);
+    notified: false,
+  };
 
-  if (!nextAttendee) {
-    console.log(`Waitlist for event ${eventId} is empty or no eligible attendees to notify.`);
-    return null;
-  }
+  const update = {
+    $set: {
+      notified: true,
+      token,
+      seatsOffered: 1,
+    },
+  };
 
-  // If they already have an active and unexpired offer, do nothing to prevent spamming.
-  if (nextAttendee.notified && nextAttendee.tokenExpires && nextAttendee.tokenExpires > now) {
-    console.log(`Attendee ${nextAttendee.attendeeEmail} at position #1 already has an active offer. Skipping new notification.`);
-    return null;
-  }
-
-  // SCENARIO: Send a new offer (either never notified, or existing offer expired/skipped)
-  console.log(`Notifying ${nextAttendee.attendeeEmail} at position #1 for 1 seat.`); // Always offer 1 seat
-  nextAttendee.notified = true; // Mark as notified
-  nextAttendee.token = generateToken(); // Generate a new token
-  nextAttendee.tokenExpires = new Date(now.getTime() + 24 * 60 * 60 * 1000); // 24 hours
-  nextAttendee.seatsOffered = 1; // Always offer 1 seat
-  await nextAttendee.save();
-
-  const tokenLink = `${emailConfig.selectSeatBaseUrl}?event=${encodeURIComponent(nextAttendee.eventId)}&token=${nextAttendee.token}`;
   try {
-    const eventDoc = await Event.findOne({ eventId: nextAttendee.eventId });
-    const eventData = eventDoc ? eventDoc.toObject() : { eventId: nextAttendee.eventId };
-    await waitlistMailer.sendNotificationEmail(nextAttendee, eventData, tokenLink);
-    console.log(`Waitlist notification sent to ${nextAttendee.attendeeEmail}.`);
-  } catch (err) {
-    console.error('Failed sending waitlist notification for', nextAttendee.attendeeEmail, err.message || err);
-  }
+    const nextAttendee = await Waitlist.findOneAndUpdate(query, update, { sort: { position: 1 }, new: true });
 
-  return nextAttendee;
+    if (!nextAttendee) {
+      console.log(`Waitlist for event ${eventId} is empty or no eligible attendees to notify.`);
+      return null;
+    }
+
+    console.log(`Notifying ${nextAttendee.attendeeEmail} at position #${nextAttendee.position} for 1 seat.`);
+
+    const tokenLink = `${emailConfig.selectSeatBaseUrl}?event=${encodeURIComponent(nextAttendee.eventId)}&token=${nextAttendee.token}`;
+    try {
+      const eventDoc = await Event.findOne({ eventId: nextAttendee.eventId });
+      const eventData = eventDoc ? eventDoc.toObject() : { eventId: nextAttendee.eventId };
+      await waitlistMailer.sendNotificationEmail(nextAttendee, eventData, tokenLink);
+      console.log(`Waitlist notification sent to ${nextAttendee.attendeeEmail}.`);
+    } catch (err) {
+      console.error('Failed sending waitlist notification for', nextAttendee.attendeeEmail, err.message || err);
+    }
+
+    return nextAttendee;
+  } finally {
+    if (lockHeld) {
+      try {
+        await Event.findOneAndUpdate({ eventId, waitlistLock: now }, { $set: { waitlistLock: null } });
+      } catch (e) {
+        console.error('Failed to clear waitlistLock for event', eventId, e && e.message ? e.message : e);
+      }
+    }
+  }
 }
 
 module.exports = {
