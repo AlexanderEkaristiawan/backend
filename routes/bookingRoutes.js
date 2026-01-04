@@ -63,8 +63,8 @@ router.post('/', async (req, res) => {
           if (event) {
               event.ticketsLeft += seatsFreed;
               await event.save(); 
-              // NOTIFY ONLY ONCE - regardless of how many seats freed
-              notifyNextForEvent(updated.eventId, 1)
+              // Notify the next waitlist person and offer all freed seats
+              notifyNextForEvent(updated.eventId, seatsFreed)
                 .catch(err => console.error('Error notifying waitlist after cancellation:', err));
           }
         }

@@ -44,17 +44,23 @@ async function notifyNextForEvent(eventId, availableSeats) {
   // concurrent invocations from selecting multiple different attendees.
   const token = generateToken();
 
+  // Match the top active entry that either hasn't been notified yet, or
+  // has been offered fewer seats than are currently available (so we can
+  // re-offer a larger number when more seats free up).
   const query = {
     eventId,
     active: true,
-    notified: false,
+    $or: [
+      { notified: false },
+      { seatsOffered: { $lt: availableSeats } },
+    ],
   };
 
   const update = {
     $set: {
       notified: true,
       token,
-      seatsOffered: 1,
+      seatsOffered: availableSeats,
     },
   };
 
@@ -66,7 +72,7 @@ async function notifyNextForEvent(eventId, availableSeats) {
       return null;
     }
 
-    console.log(`Notifying ${nextAttendee.attendeeEmail} at position #${nextAttendee.position} for 1 seat.`);
+    console.log(`Notifying ${nextAttendee.attendeeEmail} at position #${nextAttendee.position} for ${nextAttendee.seatsOffered} seat(s).`);
 
     const tokenLink = `${emailConfig.selectSeatBaseUrl}?event=${encodeURIComponent(nextAttendee.eventId)}&token=${nextAttendee.token}`;
     try {
