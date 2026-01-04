@@ -12,7 +12,7 @@ async function sendNotificationEmail(entry, eventData = {}, tokenLink) {
   const eventDate = eventData.date ? new Date(eventData.date).toLocaleDateString() : '';
   const eventTime = eventData.startTime || '';
   const venue = eventData.location || '';
-  const subject = `Seat opening: ${eventName}`;
+  const subject = `Tickets available! ${eventName}`;
   const html = `
     <p>Hi ${entry.attendeeName || 'there'},</p>
     <p>Good news — a seat opening is available for <strong>${eventName}</strong>.</p>

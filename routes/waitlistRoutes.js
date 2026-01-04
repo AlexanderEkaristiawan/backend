@@ -22,8 +22,8 @@ router.post('/join', async (req, res) => {
       return res.status(400).json({ message: 'eventId, attendeeName and attendeeEmail are required' });
     }
 
-    const count = await Waitlist.countDocuments({ eventId, active: true });
-    const position = count + 1;
+    const lastEntry = await Waitlist.findOne({ eventId }).sort({ position: -1 });
+    const position = (lastEntry ? lastEntry.position : 0) + 1;
     const waitlistId = generateToken();
 
     const entry = new Waitlist({
@@ -67,7 +67,13 @@ router.get('/validate-token', async (req, res) => {
     const now = new Date();
     const entry = await Waitlist.findOne({ token, tokenExpires: { $gt: now }, active: true });
     if (!entry) return res.json({ valid: false });
-    return res.json({ valid: true, eventId: entry.eventId, seatsOffered: entry.seatsOffered });
+    return res.json({
+      valid: true,
+      eventId: entry.eventId,
+      seatsOffered: entry.seatsOffered,
+      attendeeName: entry.attendeeName,
+      attendeeEmail: entry.attendeeEmail,
+    });
   } catch (err) {
     console.error('Error validating token:', err);
     res.status(500).json({ message: 'Failed to validate token', error: err.message });
@@ -93,6 +99,7 @@ router.post('/claim', async (req, res) => {
 
     // If you want to notify next person(s) for remaining seats, call notifyNextForEvent here
     // e.g. notifyNextForEvent(entry.eventId, leftoverSeats)
+    await notifyNextForEvent(entry.eventId, 1);
 
     // Return event info so frontend can redirect to select-seats with token
     return res.json({ success: true, eventId: entry.eventId, seatsOffered: entry.seatsOffered });
@@ -112,15 +119,16 @@ router.post('/skip', async (req, res) => {
     const entry = await Waitlist.findOne({ token, tokenExpires: { $gt: now }, active: true });
     if (!entry) return res.status(400).json({ message: 'Invalid or expired token' });
 
-    // Clear the token but keep the entry active and position unchanged
+    // User skips the invitation; clear their offer details but keep them active in the queue.
     entry.token = null;
     entry.tokenExpires = null;
-    entry.notified = false;
+    entry.notified = false; // Mark as not currently notified
     entry.seatsOffered = 0;
     await entry.save();
 
-    // Notify next person for 1 seat (since this one skipped)
-    const notified = await notifyNextForEvent(entry.eventId, 1);
+    // Call notifyNextForEvent to re-evaluate and potentially re-notify this same user (still at #1)
+    // if seats are available and their offer was just cleared.
+    await notifyNextForEvent(entry.eventId, 1);
 
     return res.json({ success: true, nextNotified: notified });
   } catch (err) {
@@ -144,5 +152,3 @@ router.delete('/:waitlistId', async (req, res) => {
 });
 
 module.exports = router;
-
-

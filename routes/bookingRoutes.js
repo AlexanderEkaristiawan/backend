@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const Booking = require('../models/Booking');
 const Event = require('../models/Event');
+const Waitlist = require('../models/Waitlist');
 const { notifyNextForEvent } = require('../utils/waitlistNotifier');
 
 // GET all bookings (for reports, organizer dashboards, etc.)
@@ -61,12 +62,11 @@ router.post('/', async (req, res) => {
           const event = await Event.findOne({ eventId: updated.eventId });
           if (event) {
               event.ticketsLeft += seatsFreed;
-              await event.save();
+              await event.save(); 
+              // NOTIFY ONLY ONCE - regardless of how many seats freed
+              notifyNextForEvent(updated.eventId, 1)
+                .catch(err => console.error('Error notifying waitlist after cancellation:', err));
           }
-
-          // Fire-and-forget
-          notifyNextForEvent(updated.eventId, seatsFreed)
-            .catch(err => console.error('Error notifying waitlist after cancellation:', err));
         }
       }
       return res.json(updated);
@@ -78,10 +78,23 @@ router.post('/', async (req, res) => {
     // After saving the booking, update the event's ticketsLeft
     if (booking.status !== 'cancelled') {
         const event = await Event.findOne({ eventId: booking.eventId });
+
+        // Ensure the user is removed from the waitlist upon successful booking
+        if (booking.email) {
+            await Waitlist.updateMany(
+                { eventId: booking.eventId, attendeeEmail: booking.email, active: true },
+                { $set: { active: false, notified: false, token: null } }
+            );
+        }
+
         if (event) {
             const bookedSeatsCount = booking.seats.length;
             event.ticketsLeft = Math.max(0, event.ticketsLeft - bookedSeatsCount);
             await event.save();
+            
+            // REMOVED: Don't notify when seats are purchased
+            // Only notify when seats become available (cancellations)
+            // The previous logic was causing notifications after purchases
         }
     }
 
