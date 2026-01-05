@@ -1,9 +1,5 @@
 const mongoose = require('mongoose');
 
-/**
- * Waitlist schema aligned with the Angular `Waitlist` model.
- * Stores waitlist entries 1:1 with the frontend structure.
- */
 const WaitlistSchema = new mongoose.Schema({
   waitlistId: {
     type: String,
@@ -41,8 +37,6 @@ const WaitlistSchema = new mongoose.Schema({
     default: null,
     index: true,
   },
-  // Expiration date for the token (24 hours by default when created)
-  // (removed) tokenExpires: tokens are now persistent until claimed or skipped
   // Number of seats offered to this waitlist entry when notified
   seatsOffered: {
     type: Number,

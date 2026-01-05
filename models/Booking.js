@@ -1,12 +1,6 @@
 const mongoose = require('mongoose');
 
-/**
- * Booking schema aligned with the Angular `Booking` model.
- * This stores the same data structure used on the frontend so
- * bookings can be written and read 1:1 from MongoDB Atlas.
- */
 const BookingSchema = new mongoose.Schema({
-  // Same as Booking.id on the frontend
   id: {
     type: String,
     required: true,

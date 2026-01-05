@@ -134,7 +134,7 @@ app.use('/uploads', express.static(uploadsDir));
 // ERROR HANDLING
 // ====================
 
-// 404 Handler
+// 404 
 app.use((req, res) => {
   res.status(404).json({
     error: ' Endpoint not found',
@@ -143,7 +143,7 @@ app.use((req, res) => {
   });
 });
 
-// Global error handler
+// Global error 
 app.use((err, req, res, next) => {
   console.error(' Server Error:', err.stack);
   res.status(500).json({
@@ -170,10 +170,10 @@ app.listen(PORT, () => {
   setTimeout(() => {
     const dbStatus = mongoose.connection.readyState;
     const statusMessages = {
-      0: ' Disconnected',
-      1: '✅ Connected',
-      2: ' Connecting',
-      3: '  Disconnecting'
+      0: 'Disconnected',
+      1: 'Connected ✅',
+      2: 'Connecting',
+      3: 'Disconnecting'
     };
     console.log(` Database Status: ${statusMessages[dbStatus] || 'Unknown'}`);
   }, 1000);

@@ -91,10 +91,6 @@ router.post('/', async (req, res) => {
             const bookedSeatsCount = booking.seats.length;
             event.ticketsLeft = Math.max(0, event.ticketsLeft - bookedSeatsCount);
             await event.save();
-            
-            // REMOVED: Don't notify when seats are purchased
-            // Only notify when seats become available (cancellations)
-            // The previous logic was causing notifications after purchases
         }
     }
 

@@ -64,7 +64,6 @@ router.get('/:eventId', async (req, res) => {
 });
 
 // POST create new event (Use Case 2 - Organizer Create Event)
-// Supports either JSON body or multipart/form-data with a `poster` file field.
 router.post('/', conditionalUpload, async (req, res) => {
   try {
     // If multipart, frontend will send `event` as a JSON string field

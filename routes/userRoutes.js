@@ -3,7 +3,7 @@ const router = express.Router();
 const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 
-// Helper to map Mongo user -> frontend-friendly shape
+
 function mapUserToClient(userDoc) {
   if (!userDoc) return null;
   const user = userDoc.toObject();
@@ -229,8 +229,7 @@ router.post('/:id/password', async (req, res) => {
     const user = await User.findById(id);
     if (!user) return res.status(404).json({ message: 'User not found' });
 
-    // Accept whatever the client sent (in this app the client sends a SHA-256 hex),
-    // then bcrypt-hash it server-side before saving so stored passwords remain bcrypt hashes.
+    // Accept whatever the client sent then bcrypt-hash it server-side before saving so stored passwords remain bcrypt hashes.
     user.password = password;
     user.isFirstLogin = false;
     await user.save();

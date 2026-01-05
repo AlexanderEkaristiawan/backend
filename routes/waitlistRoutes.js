@@ -46,7 +46,6 @@ router.post('/join', async (req, res) => {
 });
 
 // POST /notify/:eventId - notify next `seats` people on the waitlist
-// body: { seats: number }
 router.post('/notify/:eventId', async (req, res) => {
   try {
     const eventId = req.params.eventId;
@@ -80,7 +79,6 @@ router.get('/validate-token', async (req, res) => {
 });
 
 // POST /claim - claimant claims the waitlist offer and will proceed to booking
-// body: { token }
 router.post('/claim', async (req, res) => {
   try {
     const { token } = req.body || {};
@@ -94,8 +92,6 @@ router.post('/claim', async (req, res) => {
     entry.notified = false;
     await entry.save();
 
-    // If you want to notify next person(s) for remaining seats, call notifyNextForEvent here
-    // e.g. notifyNextForEvent(entry.eventId, leftoverSeats)
     const nextNotified = await notifyNextForEvent(entry.eventId, 1);
 
     // Return event info so frontend can redirect to select-seats with token
@@ -107,7 +103,6 @@ router.post('/claim', async (req, res) => {
 });
 
 // POST /skip - user skips the invitation; they remain in queue but token withdrawn and next person is notified
-// body: { token }
 router.post('/skip', async (req, res) => {
   try {
     const { token } = req.body || {};
@@ -117,12 +112,11 @@ router.post('/skip', async (req, res) => {
 
     // User skips the invitation; clear their offer details but keep them active in the queue.
     entry.token = null;
-    entry.notified = false; // Mark as not currently notified
+    entry.notified = false; 
     entry.seatsOffered = 0;
     await entry.save();
 
-    // Call notifyNextForEvent to re-evaluate and potentially re-notify this same user (still at #1)
-    // if seats are available and their offer was just cleared.
+    // Call notifyNextForEvent to re-evaluate and potentially re-notify this same user
     const nextNotified = await notifyNextForEvent(entry.eventId, 1);
 
     return res.json({ success: true, nextNotified });

@@ -1,11 +1,6 @@
 const mongoose = require('mongoose');
 
-/**
- * Event schema aligned with the Angular `Event` model.
- * This allows us to persist the same object the frontend uses
- * (eventId, organizerId, seatTypes, sections, promotions, etc.)
- * directly into MongoDB Atlas.
- */
+
 const EventSchema = new mongoose.Schema({
   eventId: {
     type: String,
@@ -117,11 +112,7 @@ function combineDateAndTime(dateVal, timeStr) {
   return null;
 }
 
-/**
- * Refresh statuses for events where the start time has already passed.
- * - Will set status to 'completed' when now > event.date + startTime
- * - Skips events already 'completed', 'cancelled', or 'past'
- */
+// Static method to refresh event statuses based on current date/time
 EventSchema.statics.refreshStatuses = async function () {
   try {
     const now = new Date();

@@ -2,7 +2,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
 const UserSchema = new mongoose.Schema({
-  // From Use Case 1 requirements
+
   fullName: { 
     type: String, 
     required: [true, 'Full name is required'],

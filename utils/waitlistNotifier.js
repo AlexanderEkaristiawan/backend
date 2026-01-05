@@ -4,7 +4,6 @@ const waitlistMailer = require('./waitlistMailer');
 const emailConfig = require('../config/emailConfig');
 const crypto = require('crypto');
 
-// Helper: generate a secure token
 function generateToken() {
   return crypto.randomBytes(20).toString('hex');
 }
@@ -17,8 +16,7 @@ async function notifyNextForEvent(eventId, availableSeats) {
 
   const now = new Date();
 
-  // Try to acquire a short-lived lock on the event to prevent multiple
-  // concurrent notifier invocations from sending multiple emails.
+  // Try to acquire a short-lived lock on the event to prevent multiple concurrent notifier invocations from sending multiple emails.
   // Lock expires after `lockTtlMs` to avoid deadlocks.
   const lockTtlMs = 5000; // 5 seconds
   const lockQuery = {
@@ -39,14 +37,8 @@ async function notifyNextForEvent(eventId, availableSeats) {
   // Ensure we release the lock at the end (success or failure)
   let lockHeld = true;
 
-  // Atomically find-and-update the single highest priority person on the waitlist
-  // who is active and does not currently have an active offer. This prevents
-  // concurrent invocations from selecting multiple different attendees.
   const token = generateToken();
 
-  // Match the top active entry that either hasn't been notified yet, or
-  // has been offered fewer seats than are currently available (so we can
-  // re-offer a larger number when more seats free up).
   const query = {
     eventId,
     active: true,
